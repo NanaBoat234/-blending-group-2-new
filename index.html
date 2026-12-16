@@ -1,1 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blending Group 2</title>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f3f6f4;
+ color:#24352b;
+}
+button{cursor:pointer;border:0;border-radius:7px;padding:11px 15px}
+input,select,textarea{
+ padding:12px;border:1px solid #ddd;
+ border-radius:7px;width:100%;margin:7px 0;
+}
+.green{background:#087a45;color:white}
+.white{background:white;color:#087a45}
+.danger{background:#d94343;color:white}
+#login{
+ max-width:400px;margin:100px auto;background:white;
+ padding:30px;border-radius:15px;
+ box-shadow:0 5px 25px #0001;
+}
+#app{display:none}
+.sidebar{
+ width:230px;background:#075c37;color:white;
+ position:fixed;top:0;bottom:0;padding:22px;
+}
+.sidebar h2{font-size:19px}
+.sidebar button{
+ display:block;width:100%;text-align:left;
+ background:transparent;color:white;margin:10px 0;
+}
+.sidebar button:hover{background:#168451}
+.main{margin-left:230px;padding:25px}
+.top{
+ background:#087a45;color:white;padding:20px;
+ border-radius:12px;margin-bottom:20px;
+}
+.cards{
+ display:grid;grid-template-columns:repeat(4,1fr);
+ gap:15px;margin:20px 0;
+}
+.card{
+ background:white;padding:20px;border-radius:12px;
+ box-shadow:0 2px 8px #0001;
+}
+.card h2{font-size:28px;color:#087a45;margin:10px 0}
+.panel{
+ background:white;padding:20px;
+ border-radius:12px;margin:20px 0;
+ overflow-x:auto;
+}
+table{width:100%;border-collapse:collapse;min-width:550px}
+th,td{padding:13px;text-align:left;border-bottom:1px solid #eee}
+th{background:#edf6f0;color:#087a45}
+.page{display:none}
+.page.active{display:block}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1}
+.small{font-size:13px;color:#777}
+@media(max-width:750px){
+ .sidebar{width:100%;height:auto;position:relative;padding:12px}
+ .sidebar h2{margin:5px}
+ .sidebar button{display:inline-block;width:auto;margin:3px;padding:9px}
+ .main{margin:0;padding:12px}
+ .cards{grid-template-columns:repeat(2,1fr);gap:8px}
+ .card{padding:13px}
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+<h2 style="color:#087a45">BLENDING GROUP 2</h2>
+<p>Attendance Management System</p>
+
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+
+<button class="green" style="width:100%" onclick="loginAdmin()">LOGIN</button>
+<p id="loginMsg"></p>
+</div>
+
+<!-- WEBSITE -->
+<div id="app">
+
+<div class="sidebar">
+<h2>🟢 BLENDING GROUP 2</h2>
+<p class="small" style="color:white">Attendance System</p>
+
+<button onclick="showPage('dashboard')">📊 Dashboard</button>
+<button onclick="showPage('members')">👥 Members</button>
+<button onclick="showPage('attendance')">🕒 Attendance</button>
+<button onclick="showPage('permissions')">📋 Permission</button>
+<button onclick="showPage('history')">📅 History</button>
+<button onclick="logout()">🚪 Logout</button>
+</div>
+
+<div class="main">
+
+<div class="top">
+<h2>Welcome, Administrator!</h2>
+<p>Blending Group 2 Attendance Dashboard</p>
+<p id="today"></p>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="page active">
+
+<h2>Dashboard Overview</h2>
+
+<div class="cards">
+<div class="card">
+Total Members
+<h2 id="total">0</h2>
+</div>
+
+<div class="card">
+Present
+<h2 id="present">0</h2>
+</div>
+
+<div class="card">
+Absent
+<h2 id="absent">0</h2>
+</div>
+
+<div class="card">
+Late
+<h2 id="late">0</h2>
+</div>
+
+<div class="card">
+Permission
+<h2 id="permissionCount">0</h2>
+</div>
+</div>
+
+<div class="panel">
+<h3>Today's Attendance</h3>
+<div class="row">
+<select id="dashShift" onchange="loadDashboard()">
+<option>Morning</option>
+<option>Afternoon</option>
+</select>
+</div>
+<div id="dashboardTable"></div>
+</div>
+</div>
+
+<!-- MEMBERS -->
+<div id="members" class="page">
+<h2>Members Management</h2>
+
+<div class="panel">
+<h3>Add New Member</h3>
+<input id="memberName" placeholder="Full name">
+
+<select id="memberGender">
+<option value="Boys">Boys</option>
+<option value="Girls">Girls</option>
+</select>
+
+<button class="green" onclick="addMember()">Add Member</button>
+</div>
+
+<div class="panel">
+<h3>Members List</h3>
+<div id="membersTable"></div>
+</div>
+</div>
+
+<!-- ATTENDANCE -->
+<div id="attendance" class="page">
+<h2>Mark Attendance</h2>
+
+<div class="panel">
+<select id="attShift">
+<option>Morning</option>
+<option>Afternoon</option>
+</select>
+
+<button class="green" onclick="loadAttendance()">Load Members</button>
+
+<div id="attendanceTable"></div>
+</div>
+</div>
+
+<!-- PERMISSIONS -->
+<div id="permissions" class="page">
+<h2>Permission Management</h2>
+
+<div class="panel">
+<h3>Record Permission</h3>
+
+<select id="permMember"></select>
+<input id="permDate" type="date">
+<textarea id="permReason" placeholder="Reason for permission"></textarea>
+
+<button class="green" onclick="addPermission()">Save Permission</button>
+</div>
+
+<div class="panel">
+<h3>Permission Records</h3>
+<div id="permissionTable"></div>
+</div>
+</div>
+
+<!-- HISTORY -->
+<div id="history" class="page">
+<h2>Attendance History</h2>
+
+<div class="panel">
+<input type="date" id="historyDate">
+<select id="historyShift">
+<option>Morning</option>
+<option>Afternoon</option>
+</select>
+<button class="green" onclick="loadHistory()">Search</button>
+<button class="green" onclick="exportCSV()">Export CSV</button>
+
+<div id="historyTable"></div>
+</div>
+</div>
+
+</div>
+</div>
+
+<script>
+
+// SUPABASE CONNECTION
+const SUPABASE_URL =
+"https://ypuydiesaycafzfleoeu.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_y-KSp2ISRphGJd2Y9vZmig_ysUDv-IF";
+
+const db = supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+let members = [];
+let historyRecords = [];
+
+// GHANA DATE
+function today(){
+ return new Intl.DateTimeFormat('en-CA',{
+  timeZone:'Africa/Accra'
+ }).format(new Date());
+}
+
+document.getElementById('today').innerText =
+"Date: "+today();
+
+document.getElementById('permDate').value=today();
+document.getElementById('historyDate').value=today();
+
+// LOGIN
+async function loginAdmin(){
+ const email=document.getElementById('email').value;
+ const password=document.getElementById('password').value;
+
+ const {error}=await db.auth.signInWithPassword({
+  email,password
+ });
+
+ if(error){
+  document.getElementById('loginMsg').innerText=error.message;
+  return;
+ }
+
+ startApp();
+}
+
+async function startApp(){
+ const {data}=await db.auth.getSession();
+
+ if(!data.session)return;
+
+ document.getElementById('login').style.display='none';
+ document.getElementById('app').style.display='block';
+
+ await loadMembers();
+ await loadDashboard();
+}
+
+async function logout(){
+ await db.auth.signOut();
+ location.reload();
+}
+
+// NAVIGATION
+function showPage(page){
+ document.querySelectorAll('.page').forEach(p=>{
+  p.classList.remove('active');
+ });
+ document.getElementById(page).classList.add('active');
+
+ if(page==='dashboard')loadDashboard();
+ if(page==='members')loadMembers();
+ if(page==='attendance')loadAttendance();
+ if(page==='permissions')loadPermissions();
+}
+
+// MEMBERS
+async function loadMembers(){
+ const {data,error}=await db
+ .from('group_members')
+ .select('*')
+ .order('full_name');
+
+ if(error){alert(error.message);return;}
+
+ members=data||[];
+
+ document.getElementById('total').innerText=members.filter(m=>m.active).length;
+
+ document.getElementById('membersTable').innerHTML=`
+ <table>
+ <tr><th>Name</th><th>Group</th><th>Action</th></tr>
+ ${members.map(m=>`
+ <tr>
+ <td>${escapeHTML(m.full_name)}</td>
+ <td>${m.gender}</td>
+ <td>
+ <button class="white" onclick="editMember(${m.id},'${escapeHTML(m.full_name)}')">Edit</button>
+ <button class="danger" onclick="deleteMember(${m.id})">Delete</button>
+ </td>
+ </tr>`).join('')}
+ </table>`;
+
+ document.getElementById('permMember').innerHTML=
+ members.filter(m=>m.active).map(m=>
+ `<option value="${m.id}">${escapeHTML(m.full_name)}</option>`
+ ).join('');
+}
+
+function escapeHTML(value){
+ return String(value??'').replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;',
+ '"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+
+async function addMember(){
+ const name=document.getElementById('memberName').value.trim();
+ const gender=document.getElementById('memberGender').value;
+
+ if(!name)return alert('Enter member name');
+
+ const {error}=await db.from('group_members').insert({
+  full_name:name,
+  gender
+ });
+
+ if(error)return alert(error.message);
+
+ document.getElementById('memberName').value='';
+ await loadMembers();
+ alert('Member added successfully');
+}
+
+async function editMember(id,oldName){
+ const name=prompt('Enter new member name',oldName);
+ if(!name||!name.trim())return;
+
+ const {error}=await db.from('group_members')
+ .update({full_name:name.trim()})
+ .eq('id',id);
+
+ if(error)return alert(error.message);
+
+ loadMembers();
+}
+
+async function deleteMember(id){
+ if(!confirm('Permanently delete this member?'))return;
+
+ const {error}=await db.from('group_members')
+ .delete().eq('id',id);
+
+ if(error)return alert(error.message);
+
+ loadMembers();
+}
+
+// ATTENDANCE
+async function loadAttendance(){
+ await loadMembers();
+
+ const shift=document.getElementById('attShift').value;
+ const active=members.filter(m=>m.active);
+
+ const {data}=await db.from('group_attendance')
+ .select('*')
+ .eq('attendance_date',today())
+ .eq('shift',shift);
+
+ document.getElementById('attendanceTable').innerHTML=`
+ <table>
+ <tr><th>Member</th><th>Status</th><th>Check-in</th><th>Action</th></tr>
+ ${active.map(m=>{
+  const r=data?.find(x=>x.member_id===m.id);
+  return `<tr>
+  <td>${escapeHTML(m.full_name)}</td>
+  <td>
+  <select id="status${m.id}">
+  ${['Present','Absent','Late','Permission'].map(s=>
+  `<option ${r?.status===s?'selected':''}>${s}</option>`
+  ).join('')}
+  </select>
+  </td>
+  <td>
+  <input type="time" id="time${m.id}"
+  value="${r?.check_in?new Date(r.check_in).toLocaleTimeString('en-GB',{timeZone:'Africa/Accra',hour:'2-digit',minute:'2-digit'}):''}">
+  </td>
+  <td><button class="green" onclick="saveAttendance(${m.id},'${shift}')">Save</button></td>
+  </tr>`;
+ }).join('')}
+ </table>`;
+}
+
+async function saveAttendance(id,shift){
+ const status=document.getElementById('status'+id).value;
+ const time=document.getElementById('time'+id).value;
+
+ let checkIn=null;
+
+ if(time){
+  checkIn=new Date(today()+'T'+time+':00+00:00').toISOString();
+ }
+
+ const {error}=await db.from('group_attendance')
+ .upsert({
+  member_id:id,
+  attendance_date:today(),
+  shift,
+  status,
+  check_in:checkIn
+ },{onConflict:'member_id,attendance_date,shift'});
+
+ if(error)return alert(error.message);
+
+ alert('Attendance saved');
+ loadDashboard();
+}
+
+// DASHBOARD
+async function loadDashboard(){
+ await loadMembers();
+
+ const shift=document.getElementById('dashShift').value;
+
+ const {data,error}=await db.from('group_attendance')
+ .select('*')
+ .eq('attendance_date',today())
+ .eq('shift',shift);
+
+ if(error)return alert(error.message);
+
+ const records=data||[];
+
+ document.getElementById('present').innerText=
+ records.filter(r=>r.status==='Present').length;
+
+ document.getElementById('absent').innerText=
+ members.filter(m=>m.active).length-
+ records.filter(r=>['Present','Late','Permission'].includes(r.status)).length;
+
+ document.getElementById('late').innerText=
+ records.filter(r=>r.status==='Late').length;
+
+ const {count}=await db.from('group_permissions')
+ .select('*',{count:'exact',head:true})
+ .eq('permission_date',today());
+
+ document.getElementById('permissionCount').innerText=count||0;
+
+ document.getElementById('dashboardTable').innerHTML=`
+ <table>
+ <tr><th>Member</th><th>Status</th></tr>
+ ${members.filter(m=>m.active).map(m=>{
+ const r=records.find(x=>x.member_id===m.id);
+ return `<tr><td>${escapeHTML(m.full_name)}</td>
+ <td>${r?.status||'Absent'}</td></tr>`;
+ }).join('')}
+ </table>`;
+}
+
+// PERMISSIONS
+async function addPermission(){
+ const member_id=Number(document.getElementById('permMember').value);
+ const permission_date=document.getElementById('permDate').value;
+ const reason=document.getElementById('permReason').value;
+
+ if(!member_id||!permission_date)return alert('Complete the form');
+
+ const {error}=await db.from('group_permissions').insert({
+  member_id,
+  permission_date,
+  reason,
+  status:'Approved'
+ });
+
+ if(error)return alert(error.message);
+
+ document.getElementById('permReason').value='';
+ alert('Permission saved');
+ loadPermissions();
+}
+
+async function loadPermissions(){
+ const {data,error}=await db.from('group_permissions')
+ .select('*,group_members(full_name)')
+ .order('permission_date',{ascending:false});
+
+ if(error)return alert(error.message);
+
+ document.getElementById('permissionTable').innerHTML=`
+ <table>
+ <tr><th>Member</th><th>Date</th><th>Reason</th><th>Action</th></tr>
+ ${(data||[]).map(p=>`
+ <tr>
+ <td>${escapeHTML(p.group_members?.full_name)}</td>
+ <td>${p.permission_date}</td>
+ <td>${escapeHTML(p.reason)}</td>
+ <td><button class="danger" onclick="deletePermission(${p.id})">Delete</button></td>
+ </tr>`).join('')}
+ </table>`;
+}
+
+async function deletePermission(id){
+ if(!confirm('Delete this permission record?'))return;
+
+ const {error}=await db.from('group_permissions')
+ .delete().eq('id',id);
+
+ if(error)return alert(error.message);
+
+ loadPermissions();
+}
+
+// HISTORY
+async function loadHistory(){
+ const date=document.getElementById('historyDate').value;
+ const shift=document.getElementById('historyShift').value;
+
+ const {data,error}=await db.from('group_attendance')
+ .select('*,group_members(full_name)')
+ .eq('attendance_date',date)
+ .eq('shift',shift);
+
+ if(error)return alert(error.message);
+
+ historyRecords=data||[];
+
+ document.getElementById('historyTable').innerHTML=`
+ <table>
+ <tr><th>Member</th><th>Status</th><th>Check-in</th><th>Check-out</th></tr>
+ ${historyRecords.map(r=>`
+ <tr>
+ <td>${escapeHTML(r.group_members?.full_name)}</td>
+ <td>${r.status}</td>
+ <td>${r.check_in?new Date(r.check_in).toLocaleTimeString('en-GB',{timeZone:'Africa/Accra'}):'-'}</td>
+ <td>${r.check_out?new Date(r.check_out).toLocaleTimeString('en-GB',{timeZone:'Africa/Accra'}):'-'}</td>
+ </tr>`).join('')}
+ </table>`;
+}
+
+// CSV EXPORT
+function exportCSV(){
+ if(!historyRecords.length)return alert('Search attendance first');
+
+ const rows=[
+ ['Member','Status','Check-in','Check-out'],
+ ...historyRecords.map(r=>[
+ r.group_members?.full_name||'',
+ r.status,
+ r.check_in||'',
+ r.check_out||''
+ ])
+ ];
+
+ const csv=rows.map(row=>row.map(v=>
+ '"'+String(v).replace(/"/g,'""')+'"'
+ ).join(',')).join('\n');
+
+ const blob=new Blob([csv],{type:'text/csv'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='Blending-Group-2-Attendance.csv';
+ a.click();
+ URL.revokeObjectURL(a.href);
+}
+
+// RESTORE LOGIN
+db.auth.getSession().then(({data})=>{
+ if(data.session)startApp();
+});
+
+</script>
+</body>
+</html>
